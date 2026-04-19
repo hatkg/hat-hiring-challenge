@@ -28,14 +28,16 @@ class ResumoCategoriaResponse(BaseModel):
     total: float
 
 class TopDespesaResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: UUID
     orgao: str
     categoria: str
     descricao: str
     valor: float
     data_lancamento: date
-    favorecido: str
+    favorecido: str | None = None
 
 class ResumoResponse(BaseModel):
     total_por_categoria: list[ResumoCategoriaResponse]
-    top_5_mariores_despesas: list[TopDespesaResponse]
+    top_5_maiores_despesas: list[TopDespesaResponse]
