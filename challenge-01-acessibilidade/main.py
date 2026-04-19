@@ -6,6 +6,8 @@ from fastapi import FastAPI
 from src.api.routes import gastos, orgaos
 from src.infra.database import create_db_and_tables
 
+from src.domain.models import Gasto
+
 app = FastAPI(
     title="HAT Challenge 01 — Transparência Pública",
     description="API para consulta de gastos públicos federais com foco em acessibilidade.",
