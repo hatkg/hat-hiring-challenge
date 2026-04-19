@@ -111,12 +111,6 @@ def listar_gastos(
     page_size: int = Query(20, ge=1, le=100, description="Tamanho da página (máximo: 100)"),
     db: Session = Depends(get_db)
 ):
-    if page_size > 100:
-        raise HTTPException(
-            status_code=422,
-            detail="page_size não pode exceder 100"
-        )
-    
     result = GastoService.list_gastos(db, filters, page, page_size)
     
     gastos_response = [GastoResponse.model_validate(g) for g in result.data]

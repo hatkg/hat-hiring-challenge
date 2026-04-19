@@ -31,13 +31,7 @@ def listar_orgaos(
     page: int = Query(1, ge=1, description="Número da página (mínimo: 1)"),
     page_size: int = Query(20, ge=1, le=100, description="Tamanho da página (máximo: 100)"),
     db: Session = Depends(get_db)
-):
-    if page_size > 100:
-        raise HTTPException(
-            status_code=422,
-            detail="page_size não pode exceder 100"
-        )
-    
+):  
     result = GastoService.list_orgaos(db, page, page_size)
     
     return result
