@@ -1,0 +1,17 @@
+FROM golang:1.25-alpine AS builder
+
+WORKDIR /app
+
+COPY go.mod ./
+RUN go mod download
+
+COPY . .
+RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /bin/api ./cmd/api
+
+FROM scratch
+
+COPY --from=builder /bin/api /api
+
+EXPOSE 8080
+
+ENTRYPOINT ["/api"]
