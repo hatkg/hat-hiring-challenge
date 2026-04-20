@@ -1,11 +1,10 @@
 import uuid
 
-from cachetools import TTLCache
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import JSONResponse
 from sqlmodel import Session
 
-from src.api.dependencies import get_cache, get_db
+from src.api.dependencies import get_db
 from src.domain.schemas import (
     GastoFilter,
     GastoResponse,
@@ -25,24 +24,29 @@ router = APIRouter()
     description="""
     Retorna agregações de gastos públicos com cache de 60 segundos.
 
-    **Agregações retornadas:**
-    - `total_por_categoria`: Soma de valores agrupados por categoria
-    - `top_5_despesas`: As 5 maiores despesas do período filtrado
+    Agregações retornadas:
+    - total_por_categoria: Soma de valores agrupados por categoria
+    - top_5_despesas: As 5 maiores despesas do período filtrado
 
-    **Cache:**
+    Cache:
     - TTL: 60 segundos
     - Headers de resposta indicam se veio do cache:
-      - `X-Cache: HIT` - Resultado do cache
-      - `X-Cache: MISS` - Recalculado do banco
-      - `X-Cache-Age` - Idade do cache em segundos
+      - X-Cache: HIT - Resultado do cache
+      - X-Cache: MISS - Recalculado do banco
+      - X-Cache-Age - Idade do cache em segundos
 
-    **Filtros disponíveis:**
-    - `orgao`: Nome do órgão (ex: "Ministério da Saúde")
-    - `ano`: Ano do lançamento (1900-2100)
-    - `mes`: Mês do lançamento (1-12)
-    - `categoria`: Categoria orçamentária
-    - `valor_min`: Valor mínimo (inclusive)
-    - `valor_max`: Valor máximo (inclusive)
+    Filtros disponíveis:
+    - orgao: Nome do órgão (ex: "Ministério da Saúde")
+    - ano: Ano do lançamento (1900-2100)
+    - mes: Mês do lançamento (1-12)
+    - categoria: Categoria orçamentária
+    - valor_min: Valor mínimo (inclusive)
+    - valor_max: Valor máximo (inclusive)
+
+    Exemplo de uso:
+    - GET /gastos/resumo
+    - GET /gastos/resumo?orgao=Ministério da Saúde&categoria=Custeio
+    - GET /gastos/resumo?valor_min=1000&valor_max=5000
     """,
     responses={
         200: {
@@ -58,7 +62,6 @@ router = APIRouter()
 def resumo_gastos(
     filters: GastoFilter = Depends(),
     db: Session = Depends(get_db),
-    cache: TTLCache = Depends(get_cache),
 ):
     cache_key = make_cache_key(filters.model_dump())
 
@@ -85,20 +88,26 @@ def resumo_gastos(
     description="""
     Lista gastos públicos com filtros opcionais e paginação.
 
-    **Filtros disponíveis:**
-    - `orgao`: Nome do órgão (ex: "Ministério da Saúde")
-    - `ano`: Ano do lançamento (1900-2100)
-    - `mes`: Mês do lançamento (1-12)
-    - `categoria`: Categoria orçamentária
-    - `valor_min`: Valor mínimo (inclusive)
-    - `valor_max`: Valor máximo (inclusive)
+    Filtros disponíveis:
+    - orgao: Nome do órgão (ex: "Ministério da Saúde")
+    - ano: Ano do lançamento (1900-2100)
+    - mes: Mês do lançamento (1-12)
+    - categoria: Categoria orçamentária
+    - valor_min: Valor mínimo (inclusive)
+    - valor_max: Valor máximo (inclusive)
 
-    **Paginação:**
-    - `page`: Número da página (padrão: 1)
-    - `page_size`: Tamanho da página (padrão: 20, máximo: 100)
+    Paginação:
+    - page: Número da página (padrão: 1)
+    - page_size: Tamanho da página (padrão: 20, máximo: 100)
 
-    **Resposta:**
+    Resposta:
     Envelope paginado com metadados: total, page, page_size, pages, has_next, has_prev
+
+    Exemplos de uso:
+    - GET /gastos
+    - GET /gastos?page=2&page_size=50
+    - GET /gastos?orgao=Ministério da Saúde&categoria=Custeio
+    - GET /gastos?valor_min=1000&valor_max=5000
     """,
     responses={
         200: {"description": "Lista de gastos retornada com sucesso"},
@@ -135,11 +144,14 @@ def listar_gastos(
     description="""
     Retorna os detalhes completos de um gasto público pelo seu ID.
 
-    **Parâmetros:**
-    - `gasto_id`: UUID do gasto
+    Parâmetros:
+    - gasto_id: UUID do gasto
 
-    **Resposta:**
+    Resposta:
     Objeto Gasto com todos os campos
+
+    Exemplo de uso:
+    - GET /gastos/123e4567-e89b-12d3-a456-426614174000
     """,
     responses={
         200: {"description": "Gasto encontrado"},

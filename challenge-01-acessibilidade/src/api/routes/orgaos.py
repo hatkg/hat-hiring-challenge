@@ -15,12 +15,16 @@ router = APIRouter()
     description="""
     Lista todos os órgãos governamentais distintos disponíveis no sistema.
 
-    **Ordenação:**
+    Ordenação:
     Órgãos são retornados em ordem alfabética.
 
-    **Paginação:**
-    - `page`: Número da página (padrão: 1)
-    - `page_size`: Tamanho da página (padrão: 20, máximo: 100)
+    Paginação:
+    - page: Número da página (padrão: 1)
+    - page_size: Tamanho da página (padrão: 20, máximo: 100)
+
+    Exemplos de uso:
+    - GET /orgaos
+    - GET /orgaos?page=2&page_size=50
     """,
     responses={
         200: {"description": "Lista de órgãos retornada com sucesso"},
