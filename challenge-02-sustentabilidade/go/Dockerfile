@@ -12,6 +12,6 @@ FROM alpine:3.21
 
 COPY --from=builder /bin/api /api
 
-EXPOSE 8080
+EXPOSE 8001
 
 ENTRYPOINT ["/api"]
