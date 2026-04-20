@@ -1,13 +1,19 @@
 package httpapi
 
-import "net/http"
+import (
+	"net/http"
 
-type VeiculosHandler struct{}
+	"github.com/jalvess021/hat-hiring-challenge/challenge-02/internal/repository"
+)
 
-func NewVeiculosHandler() *VeiculosHandler {
-	return &VeiculosHandler{}
+type VeiculosHandler struct {
+	veiculoRepo repository.VeiculoRepository
+}
+
+func NewVeiculosHandler(repo repository.VeiculoRepository) *VeiculosHandler {
+	return &VeiculosHandler{veiculoRepo: repo}
 }
 
 func (h *VeiculosHandler) Perfis(w http.ResponseWriter, r *http.Request) {
-	http.Error(w, "not implemented", http.StatusNotImplemented)
+	respondJSON(w, http.StatusOK, h.veiculoRepo.ListarTodos())
 }
