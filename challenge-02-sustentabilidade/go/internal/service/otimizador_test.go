@@ -64,3 +64,24 @@ func TestOtimizarRota_EconomiaCalculada(t *testing.T) {
 	assert.GreaterOrEqual(t, resultado.Economia.Co2Pct, 0.0)
 	assert.GreaterOrEqual(t, resultado.Economia.DistanciaPct, 0.0)
 }
+
+func TestOtimizarPorDistancia_Exato(t *testing.T) {
+	resultado := OtimizarPorDistancia(paradasExemplo, van, 800, true, VelocidadeMediaUrbanaKmH)
+	assert.Equal(t, "exato", resultado.AlgoritmoUsado)
+	assert.Equal(t, 0, resultado.Ordem[0])
+	assert.Greater(t, resultado.DistanciaKm, 0.0)
+}
+
+func TestOtimizarPorDistancia_Heuristico(t *testing.T) {
+	muitas := make([]entities.Parada, 10)
+	muitas[0] = entities.Parada{ID: "deposito", Lat: -23.5505, Lng: -46.6333}
+	for i := 1; i < 10; i++ {
+		muitas[i] = entities.Parada{Lat: -23.5505 + float64(i)*0.01, Lng: -46.6333 + float64(i)*0.01}
+	}
+	resultado := OtimizarPorDistancia(muitas, van, 800, false, VelocidadeMediaUrbanaKmH)
+	assert.Equal(t, "heuristico", resultado.AlgoritmoUsado)
+}
+
+func TestPercentualReducao_OriginalZero(t *testing.T) {
+	assert.Equal(t, 0.0, percentualReducao(0, 10))
+}
