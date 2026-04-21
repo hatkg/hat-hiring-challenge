@@ -80,9 +80,11 @@ Gargalo conhecido na força bruta: ~320k chamadas de haversine para 8 paradas. U
 ## Testes
 
 ```bash
-go test ./...           # 30 testes, 87.3% cobertura
+go test ./...           # 26 testes, 78.9% cobertura
 go test -bench=. ./internal/service/
 ```
+
+Os 26 testes cobrem comportamentos reais: boundary conditions de validação, corretude do algoritmo de otimização (a rota retornada é provadamente ≤ à ordem original), edge cases como capacidade zero sem pânico, e haversine contra coordenadas reais com delta explícito. Nenhum teste foi escrito para inflar cobertura — o `httpapi` fica em 66% porque o middleware de log e o branch de erro de serialização não têm comportamento testável relevante.
 
 ---
 
