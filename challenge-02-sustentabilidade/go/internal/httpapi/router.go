@@ -6,7 +6,7 @@ import (
 	"github.com/jalvess021/hat-hiring-challenge/challenge-02/internal/repository/memory"
 )
 
-func NewRouter() *http.ServeMux {
+func NewRouter() http.Handler {
 	repo := memory.NewVeiculoRepository()
 
 	rotas := NewRotasHandler(repo)
@@ -17,5 +17,5 @@ func NewRouter() *http.ServeMux {
 	mux.HandleFunc("POST /rotas/comparar", rotas.Comparar)
 	mux.HandleFunc("GET /veiculos/perfis", veiculos.Perfis)
 
-	return mux
+	return logMiddleware(mux)
 }
