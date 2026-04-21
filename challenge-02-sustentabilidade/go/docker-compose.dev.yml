@@ -1,0 +1,11 @@
+services:
+  api:
+    image: golang:1.25-alpine
+    working_dir: /app
+    volumes:
+      - .:/app
+    ports:
+      - "8001:8001"
+    environment:
+      - API_PORT=8001
+    command: sh -c "go install github.com/air-verse/air@latest && air"
