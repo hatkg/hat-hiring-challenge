@@ -84,5 +84,16 @@ func validarParadas(req dto.RotaRequest) error {
 	if n > 15 {
 		return fmt.Errorf("máximo de 15 paradas permitido, recebido: %d", n)
 	}
+	if req.PesoCargaKg < 0 {
+		return fmt.Errorf("peso_carga_kg não pode ser negativo: %.2f", req.PesoCargaKg)
+	}
+	for i, p := range req.Paradas {
+		if p.Lat < -90 || p.Lat > 90 {
+			return fmt.Errorf("parada[%d]: lat inválida %.6f (deve estar entre -90 e 90)", i, p.Lat)
+		}
+		if p.Lng < -180 || p.Lng > 180 {
+			return fmt.Errorf("parada[%d]: lng inválida %.6f (deve estar entre -180 e 180)", i, p.Lng)
+		}
+	}
 	return nil
 }

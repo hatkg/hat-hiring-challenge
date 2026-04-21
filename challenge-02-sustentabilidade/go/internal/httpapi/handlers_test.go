@@ -84,6 +84,30 @@ func TestComparar_Sucesso(t *testing.T) {
 	assert.NotEmpty(t, resp.MenorDistancia.RotaOtimizada)
 }
 
+func TestCalcular_PesoCargaNegativo(t *testing.T) {
+	h := NewRotasHandler(repo)
+	req := payloadValido
+	req.PesoCargaKg = -1
+	rr := postJSON(t, h.Calcular, req)
+	assert.Equal(t, http.StatusBadRequest, rr.Code)
+}
+
+func TestCalcular_LatInvalida(t *testing.T) {
+	h := NewRotasHandler(repo)
+	req := payloadValido
+	req.Paradas[0].Lat = 999
+	rr := postJSON(t, h.Calcular, req)
+	assert.Equal(t, http.StatusBadRequest, rr.Code)
+}
+
+func TestCalcular_LngInvalida(t *testing.T) {
+	h := NewRotasHandler(repo)
+	req := payloadValido
+	req.Paradas[0].Lng = -999
+	rr := postJSON(t, h.Calcular, req)
+	assert.Equal(t, http.StatusBadRequest, rr.Code)
+}
+
 func TestVeiculos_ListarPerfis(t *testing.T) {
 	h := NewVeiculosHandler(repo)
 	req := httptest.NewRequest(http.MethodGet, "/veiculos/perfis", nil)
