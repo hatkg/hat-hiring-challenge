@@ -1,13 +1,74 @@
-version: "3.9"
-
 services:
-  api:
-    build: .
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: hat-challenge-rabbit
     ports:
-      - "8000:8000"
-    volumes:
-      - .:/app
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ./api
+    container_name: hat-challenge-api
+    ports:
+      - "3000:3000"
     environment:
-      - DATABASE_URL=sqlite:///./data/challenge.db
-      - MARGEM_MINIMA_PCT=40.0
-    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+      - DATABASE_URL=file:./prisma/dev.db
+      - MINIMUM_MARGIN_PCT=40
+      - PORT=3000
+      - NODE_ENV=production
+      - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672/
+      - RABBITMQ_QUEUE=pricing.high-discount.applied
+    volumes:
+      - sqlite-data:/app/prisma
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  web:
+    build:
+      context: ./web
+      args:
+        # Browser talks to API via host-exposed port, not service DNS
+        VITE_API_URL: http://localhost:3000
+    container_name: hat-challenge-web
+    ports:
+      - "5174:80"
+    depends_on:
+      - api
+
+  worker-email:
+    build:
+      context: ./worker-email
+    container_name: hat-challenge-worker-email
+    restart: unless-stopped
+    environment:
+      AMQP_URL: amqp://guest:guest@rabbitmq:5672/
+      QUEUE_NAME: pricing.high-discount.applied
+      RETRY_QUEUE_NAME: pricing.high-discount.retry
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      FROM_EMAIL: ${FROM_EMAIL:-Pricing Alerts <alerts@resend.dev>}
+      ALERT_EMAIL: ${ALERT_EMAIL:-}
+      MAX_RETRY: "3"
+      EMAIL_SUBJECT: "Alerta: desconto acima de 30% aplicado"
+      EMAIL_HTML_PATH: templates/high-discount.html
+      EMAIL_TEXT_PATH: templates/high-discount.txt
+      HTTP_PORT: "43871"
+    ports:
+      - "43871:43871"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+volumes:
+  sqlite-data:

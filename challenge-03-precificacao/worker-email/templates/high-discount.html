@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Alerta de desconto acima do limite</title>
+  </head>
+  <body style="font-family: -apple-system, Segoe UI, Roboto, sans-serif; color: #111; max-width: 560px; margin: 0 auto; padding: 24px;">
+    <h1 style="font-size: 20px; margin: 0 0 12px;">Alerta: desconto acumulado acima de {{.Threshold}}%</h1>
+    <p>Uma proposta passou do limite de atenção configurado após a última aprovação.</p>
+
+    <table style="border-collapse: collapse; margin: 16px 0; width: 100%;">
+      <tr><td style="padding: 6px 0;"><strong>Proposal ID</strong></td><td>{{.ProposalID}}</td></tr>
+      <tr><td style="padding: 6px 0;"><strong>Approval ID</strong></td><td>{{.ApprovalID}}</td></tr>
+      <tr><td style="padding: 6px 0;"><strong>Aprovador</strong></td><td>{{.ApproverName}} ({{.ApproverLevel}})</td></tr>
+      <tr><td style="padding: 6px 0;"><strong>Desconto aplicado</strong></td><td>{{.DiscountApplied}}%</td></tr>
+      <tr><td style="padding: 6px 0;"><strong>Acumulado anterior</strong></td><td>{{.PreviousAccumulated}}%</td></tr>
+      <tr><td style="padding: 6px 0;"><strong>Acumulado atual</strong></td><td><strong>{{.AccumulatedDiscount}}%</strong></td></tr>
+      <tr><td style="padding: 6px 0;"><strong>Quando</strong></td><td>{{.OccurredAt}}</td></tr>
+    </table>
+
+    <p style="color: #666; font-size: 13px;">Evento: <code>pricing.high-discount.applied</code></p>
+  </body>
+</html>

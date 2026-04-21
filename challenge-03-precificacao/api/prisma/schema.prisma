@@ -1,0 +1,59 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Proposal {
+  id             String   @id @default(uuid())
+  clientName     String
+  description    String
+  startDate      DateTime
+  endDate        DateTime
+  status         String
+  totalCostCents Int
+  totalSellCents Int
+  grossMarginPct Float
+  minimumMargin  Float
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  professionals Professional[]
+  approvals     Approval[]
+
+  @@index([status])
+  @@index([clientName])
+  @@index([startDate, endDate])
+  @@index([status, clientName, startDate])
+}
+
+model Professional {
+  id             String @id @default(uuid())
+  proposalId     String
+  name           String
+  seniority      String
+  estimatedHours Int
+  costCents      Int
+  sellCents      Int
+
+  proposal Proposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+
+  @@index([proposalId])
+}
+
+model Approval {
+  id                  String   @id @default(uuid())
+  proposalId          String
+  approverLevel       String
+  approverName        String
+  discountApplied     Float
+  accumulatedDiscount Float
+  appliedAt           DateTime @default(now())
+
+  proposal Proposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+
+  @@index([proposalId])
+}

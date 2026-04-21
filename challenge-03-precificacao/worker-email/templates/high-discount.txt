@@ -1,0 +1,13 @@
+Alerta: desconto acumulado acima de {{.Threshold}}%
+
+Uma proposta passou do limite de atenção configurado após a última aprovação.
+
+Proposal ID:         {{.ProposalID}}
+Approval ID:         {{.ApprovalID}}
+Aprovador:           {{.ApproverName}} ({{.ApproverLevel}})
+Desconto aplicado:   {{.DiscountApplied}}%
+Acumulado anterior:  {{.PreviousAccumulated}}%
+Acumulado atual:     {{.AccumulatedDiscount}}%
+Quando:              {{.OccurredAt}}
+
+Evento: pricing.high-discount.applied
