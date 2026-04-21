@@ -7,6 +7,11 @@ import (
 	"github.com/jalvess021/hat-hiring-challenge/challenge-02/internal/domain/entities"
 )
 
+const (
+	algoritmoExato      = "exato"
+	algoritmoHeuristico = "heuristico"
+)
+
 func forcaBruta(paradas []entities.Parada, indices []int, veiculo entities.VeiculoPerfil, pesoCargaKg float64, retornarOrigem bool, custo funcaoCusto) domain.ResultadoRota {
 	melhorCusto := math.MaxFloat64
 	melhorOrdem := make([]int, len(indices))
@@ -27,7 +32,7 @@ func forcaBruta(paradas []entities.Parada, indices []int, veiculo entities.Veicu
 		Ordem:          append([]int{0}, melhorOrdem...),
 		DistanciaKm:    melhorDistancia,
 		EmissaoKgCo2:   melhorEmissao,
-		AlgoritmoUsado: "exato",
+		AlgoritmoUsado: algoritmoExato,
 	}
 }
 
@@ -67,7 +72,7 @@ func nearestNeighbor(paradas []entities.Parada, veiculo entities.VeiculoPerfil, 
 		Ordem:          ordem,
 		DistanciaKm:    distancia,
 		EmissaoKgCo2:   emissao,
-		AlgoritmoUsado: "heuristico",
+		AlgoritmoUsado: algoritmoHeuristico,
 	}
 }
 
