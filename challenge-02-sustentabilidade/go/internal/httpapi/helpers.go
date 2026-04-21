@@ -6,9 +6,14 @@ import (
 )
 
 func respondJSON(w http.ResponseWriter, status int, body any) {
+	b, err := json.Marshal(body)
+	if err != nil {
+		http.Error(w, `{"erro":"erro interno ao serializar resposta"}`, http.StatusInternalServerError)
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
-	json.NewEncoder(w).Encode(body)
+	w.Write(b)
 }
 
 func respondErro(w http.ResponseWriter, status int, mensagem string) {

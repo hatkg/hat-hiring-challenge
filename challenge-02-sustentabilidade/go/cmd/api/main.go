@@ -4,6 +4,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"time"
 
 	"github.com/jalvess021/hat-hiring-challenge/challenge-02/internal/httpapi"
 )
@@ -19,8 +20,16 @@ func main() {
 
 	mux := httpapi.NewRouter()
 
+	srv := &http.Server{
+		Addr:         ":" + port,
+		Handler:      mux,
+		ReadTimeout:  10 * time.Second,
+		WriteTimeout: 10 * time.Second,
+		IdleTimeout:  60 * time.Second,
+	}
+
 	log.Printf("servidor iniciado na porta %s", port)
-	if err := http.ListenAndServe(":"+port, mux); err != nil {
+	if err := srv.ListenAndServe(); err != nil {
 		log.Fatalf("erro ao iniciar servidor: %v", err)
 	}
 }
