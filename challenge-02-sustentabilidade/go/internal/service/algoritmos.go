@@ -52,6 +52,9 @@ func nearestNeighbor(paradas []entities.Parada, veiculo entities.VeiculoPerfil, 
 			}
 		}
 
+		if proximoIdx == -1 {
+			break
+		}
 		visitado[proximoIdx] = true
 		ordem = append(ordem, proximoIdx)
 	}

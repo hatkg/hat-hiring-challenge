@@ -46,3 +46,10 @@ func TestCalcularEmissao(t *testing.T) {
 		})
 	}
 }
+
+func TestCalcularEmissao_CapacidadeZeroNaoPanica(t *testing.T) {
+	veiculo := entities.VeiculoPerfil{FatorEmissao: 0.268, CapacidadeMaxKg: 0}
+	resultado := CalcularEmissao(10.0, veiculo, 500)
+	assert.Equal(t, 10.0*0.268, resultado)
+	assert.False(t, resultado != resultado)
+}
