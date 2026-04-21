@@ -7,30 +7,31 @@ import (
 	"github.com/jalvess021/hat-hiring-challenge/challenge-02/internal/domain/entities"
 )
 
-func forcaBruta(paradas []entities.Parada, indices []int, veiculo entities.VeiculoPerfil, pesoCargaKg float64, retornarOrigem bool) domain.ResultadoRota {
-	melhorEmissao := math.MaxFloat64
+func forcaBruta(paradas []entities.Parada, indices []int, veiculo entities.VeiculoPerfil, pesoCargaKg float64, retornarOrigem bool, custo funcaoCusto) domain.ResultadoRota {
+	melhorCusto := math.MaxFloat64
 	melhorOrdem := make([]int, len(indices))
 	copy(melhorOrdem, indices)
+	var melhorEmissao, melhorDistancia float64
 
 	permutacoes(indices, 0, func(perm []int) {
-		emissao, _ := calcularRota(paradas, perm, veiculo, pesoCargaKg, retornarOrigem)
-		if emissao < melhorEmissao {
+		emissao, distancia := calcularRota(paradas, perm, veiculo, pesoCargaKg, retornarOrigem)
+		if c := custo(emissao, distancia); c < melhorCusto {
+			melhorCusto = c
 			melhorEmissao = emissao
+			melhorDistancia = distancia
 			copy(melhorOrdem, perm)
 		}
 	})
 
-	_, distancia := calcularRota(paradas, melhorOrdem, veiculo, pesoCargaKg, retornarOrigem)
-
 	return domain.ResultadoRota{
 		Ordem:          append([]int{0}, melhorOrdem...),
-		DistanciaKm:    distancia,
+		DistanciaKm:    melhorDistancia,
 		EmissaoKgCo2:   melhorEmissao,
 		AlgoritmoUsado: "exato",
 	}
 }
 
-func nearestNeighbor(paradas []entities.Parada, veiculo entities.VeiculoPerfil, pesoCargaKg float64, retornarOrigem bool) domain.ResultadoRota {
+func nearestNeighbor(paradas []entities.Parada, veiculo entities.VeiculoPerfil, pesoCargaKg float64, retornarOrigem bool, custo funcaoCusto) domain.ResultadoRota {
 	n := len(paradas)
 	visitado := make([]bool, n)
 	ordem := []int{0}
@@ -39,15 +40,16 @@ func nearestNeighbor(paradas []entities.Parada, veiculo entities.VeiculoPerfil, 
 	for len(ordem) < n {
 		atual := ordem[len(ordem)-1]
 		proximoIdx := -1
-		menorDist := math.MaxFloat64
+		melhorCustoLocal := math.MaxFloat64
 
 		for i := 1; i < n; i++ {
 			if visitado[i] {
 				continue
 			}
 			d := haversineEntre(paradas[atual], paradas[i])
-			if d < menorDist {
-				menorDist = d
+			emissao := CalcularEmissao(d, veiculo, pesoCargaKg)
+			if c := custo(emissao, d); c < melhorCustoLocal {
+				melhorCustoLocal = c
 				proximoIdx = i
 			}
 		}
