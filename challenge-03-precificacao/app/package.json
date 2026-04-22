@@ -1,0 +1,47 @@
+{
+  "name": "challenge-03-precificacao-app",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22",
+    "bun": ">=1.3.12"
+  },
+  "scripts": {
+    "dev": "bun run --watch src/main.ts",
+    "start": "bun run src/main.ts",
+    "lint": "biome check .",
+    "format": "biome format --write .",
+    "typecheck": "bun x tsc --noEmit",
+    "check": "bun run lint && bun run typecheck && bun test",
+    "test": "bun test",
+    "test:coverage": "bun test --coverage",
+    "mikro-orm": "node --import tsx ./node_modules/@mikro-orm/cli/cli",
+    "db:migrate": "bun run mikro-orm migration:up"
+  },
+  "dependencies": {
+    "@fastify/awilix": "^6.0.0",
+    "@fastify/swagger": "^9.5.2",
+    "@fastify/swagger-ui": "^5.2.3",
+    "@mikro-orm/cli": "^6.5.7",
+    "@mikro-orm/core": "^6.5.7",
+    "@mikro-orm/migrations": "^6.5.7",
+    "@mikro-orm/postgresql": "^6.5.7",
+    "awilix": "^12.0.5",
+    "decimal.js": "^10.5.0",
+    "fastify": "^5.3.3",
+    "pg": "^8.16.0",
+    "reflect-metadata": "^0.2.2"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^1.9.4",
+    "@types/node": "^22.15.21",
+    "bun-types": "^1.3.2",
+    "ts-node": "^10.9.2",
+    "tsx": "^4.21.0",
+    "typescript": "^5.8.3"
+  },
+  "mikro-orm": {
+    "configPaths": ["./mikro-orm.config.ts"]
+  }
+}
