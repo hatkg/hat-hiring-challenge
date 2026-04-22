@@ -45,3 +45,9 @@ coverage.xml
 # Logs
 *.log
 logs/
+
+# Node / Bun
+node_modules/
+.bun/
+.turbo/
+*.tsbuildinfo
