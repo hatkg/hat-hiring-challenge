@@ -31,6 +31,35 @@ def calcular_menor_distancia(origem: Parada, paradas: list[Parada]) -> MenorDist
 
     return MenorDistanciaResponse(parada=menor, distancia_km=distancia_menor)
 
+def calcular_rota_heuristica(paradas: list[Parada], retornar_origem: bool) -> tuple[list[Parada], float]:
+    if len(paradas) < 1:
+        raise ValueError("A lista de paradas não pode ser vazia.")
+
+    paradas_restantes = paradas[1:]
+    parada_atual = paradas[0]
+    rota_base = [parada_atual]
+    distancia_base = 0.0
+
+    while paradas_restantes:
+        menor_distancia_resultado = calcular_menor_distancia(parada_atual, paradas_restantes)
+        proxima = menor_distancia_resultado.parada
+        distancia_base += menor_distancia_resultado.distancia_km
+        rota_base.append(proxima)
+
+        paradas_restantes = [p for p in paradas_restantes if p.id != proxima.id]
+        parada_atual = proxima
+
+    if retornar_origem:
+        origem = paradas[0]
+        ultima_parada = rota_base[-1]
+
+        distancia_base += calcularDistanciaHaversine(
+            ultima_parada.lat, ultima_parada.lng, origem.lat, origem.lng
+        )
+        rota_base.append(origem)
+
+    return rota_base, distancia_base
+
 def calcular_branch_and_bound(origem: Parada, paradas: list[Parada], distancia_limite: float, retorno_origem: bool) -> tuple[list[Parada], float]:
     estado = {
         "melhor_rota": [],
@@ -85,28 +114,9 @@ def calcular_rota(request: RotaCalcularRequest) -> RotaCalcularResponse:
         CALCULO HEURÍSTICO:
         Rota base é calculada usando o algoritmo do vizinho mais próximo, ou seja, sempre indo para a parada mais próxima da parada atual.
     '''
-    paradas_restantes = request.paradas[1:]
-    parada_atual = request.paradas[0]
-    rota_base = [parada_atual]
-    distancia_base = 0.0
-
-    while paradas_restantes:
-        menor_distancia_resultado = calcular_menor_distancia(parada_atual, paradas_restantes)
-        proxima = menor_distancia_resultado.parada
-        distancia_base += menor_distancia_resultado.distancia_km
-        rota_base.append(proxima)
-
-        paradas_restantes = [p for p in paradas_restantes if p.id != proxima.id]
-        parada_atual = proxima
-
-    if request.retornar_origem:
-        origem = request.paradas[0]
-        ultima_parada = rota_base[-1]
-
-        distancia_base += calcularDistanciaHaversine(
-            ultima_parada.lat, ultima_parada.lng, origem.lat, origem.lng
-        )
-        rota_base.append(origem)
+    rota_base, distancia_base = calcular_rota_heuristica(
+        request.paradas, request.retornar_origem
+    )
 
     # TODO: Buscar veiculo no banco de dados para obter fator de emissão e capacidade máxima
         
@@ -126,8 +136,6 @@ def calcular_rota(request: RotaCalcularRequest) -> RotaCalcularResponse:
     '''
 
     rota_otimizada, distancia_otimizada = calcular_branch_and_bound(request.paradas[0], request.paradas[1:], distancia_base, request.retornar_origem)
-
-    print("Resultado do Branch and Bound:", [parada.label for parada in rota_otimizada], f"Distância: {distancia_otimizada:.2f} km")
 
     return RotaCalcularResponse(
         rota_otimizada=[p.id for p in rota_otimizada],
