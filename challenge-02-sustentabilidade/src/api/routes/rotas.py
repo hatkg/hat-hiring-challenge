@@ -31,13 +31,41 @@ def calcular_menor_distancia(origem: Parada, paradas: list[Parada]) -> MenorDist
 
     return MenorDistanciaResponse(parada=menor, distancia_km=distancia_menor)
 
+def calcular_branch_and_bound(origem: Parada, paradas: list[Parada], distancia_limite: float) -> tuple[list[Parada], float]:
+    estado = {
+        "melhor_rota": [],
+        "melhor_distancia": distancia_limite
+    }
 
+    def buscar(
+        parada_atual: Parada,
+        nao_visitadas: list[Parada],
+        distancia_acumulada: float,
+        rota_atual: list[Parada],
+    ):
+        if not nao_visitadas:
+            estado["melhor_distancia"] = distancia_acumulada
+            estado["melhor_rota"] = rota_atual
+            return
+
+        for i, proxima_parada in enumerate(nao_visitadas):
+            distancia_trecho = calcularDistanciaHaversine(
+                parada_atual.lat, parada_atual.lng, proxima_parada.lat, proxima_parada.lng
+            )
+            nova_distancia = distancia_acumulada + distancia_trecho
+
+            if nova_distancia <= estado["melhor_distancia"]:
+                novas_nao_visitadas = nao_visitadas[:i] + nao_visitadas[i+1:]
+                nova_rota = rota_atual + [proxima_parada]
+
+                buscar(proxima_parada, novas_nao_visitadas, nova_distancia, nova_rota)
+    
+    buscar(origem, paradas, 0, [origem])
+
+    return estado["melhor_rota"], estado["melhor_distancia"]
 
 @router.post("/calcular")
 def calcular_rota(request: RotaCalcularRequest) -> RotaCalcularResponse:
-    # TODO: Algoritmo de menor emissão. Exato para <=8 paradas, heurístico para 9-15.
-    # Resposta deve incluir campo "algoritmo_usado": "exato" | "heuristico"
-
     if len(request.paradas) < 2:
         raise HTTPException(status_code=400, detail="Informe ao menos 2 paradas.")
     elif len(request.paradas) > 15:
@@ -61,22 +89,34 @@ def calcular_rota(request: RotaCalcularRequest) -> RotaCalcularResponse:
         paradas_restantes = [p for p in paradas_restantes if p.id != proxima.id]
         parada_atual = proxima
 
+    if request.retornar_origem:
+        distancia_base += calcularDistanciaHaversine(
+            rota_base[-1].lat, rota_base[-1].lng, request.paradas[0].lat, request.paradas[0].lng
+        )
+        rota_base.append(request.paradas[0])
+
+    # TODO: Buscar veiculo no banco de dados para obter fator de emissão e capacidade máxima
+        
     if len(request.paradas) > 8:
         return RotaCalcularResponse(
             rota_otimizada=[p.id for p in rota_base],
             distancia_total_km=distancia_base,
-            emissao_total_kg_co2=0.0,  # TODO: Calcular emissão total com base no veículo e distância
+            emissao_total_kg_co2=0.0,  # TODO: distancia_km × fator_emissao_veículo × (1 + peso_carga_kg / capacidade_maxima_kg)
             tempo_estimado_min=0,  # TODO: Estimar tempo com base na distância e velocidade média
             economia_vs_ordem_original=EconomiaVsOrdemOriginal(distancia_pct=0.0, co2_pct=0.0),  # TODO: Calcular economia percentual
             algoritmo_usado="heuristico"
         )
 
+    print(rota_base)
+    print(distancia_base)
 
+    rota_otimizada, distancia_otimizada = calcular_branch_and_bound(request.paradas[0], request.paradas[1:], distancia_base)
 
+    print("Resultado do Branch and Bound:", [parada.label for parada in rota_otimizada], f"Distância: {distancia_otimizada:.2f} km")
 
     return RotaCalcularResponse(
-        rota_otimizada=[p.id for p in rota_base], # TODO: Substituir pela rota otimizada real, atualmente é a rota base
-        distancia_total_km=distancia_base, # TODO: Substituir pela distância total da rota otimizada, atualmente é a distância da rota base
+        rota_otimizada=[p.id for p in rota_otimizada],
+        distancia_total_km=distancia_otimizada,
         emissao_total_kg_co2=0.0,  # TODO: Calcular emissão total com base no veículo e distância
         tempo_estimado_min=0,  # TODO: Estimar tempo com base na distância e velocidade média
         economia_vs_ordem_original=EconomiaVsOrdemOriginal(distancia_pct=0.0, co2_pct=0.0),  # TODO: Calcular economia percentual
