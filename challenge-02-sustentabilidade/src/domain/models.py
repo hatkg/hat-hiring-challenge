@@ -1,6 +1,6 @@
 from sqlalchemy import Float, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
-from infra.database import Base
+from src.infra.database import Base
 
 class Veiculo(Base):
     __tablename__ = 'veiculos'
