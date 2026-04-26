@@ -5,7 +5,6 @@ def seed():
     Base.metadata.create_all(bind=engine)
     db = SessionLocal()
 
-
     try:
         if db.query(Veiculo).count() > 0:
             print("Dados já existem, pulando seed.")

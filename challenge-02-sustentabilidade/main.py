@@ -2,8 +2,14 @@
 HAT Thinking — Challenge 02: Motor de Rotas Sustentáveis
 Ponto de entrada da aplicação FastAPI.
 """
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from src.api.routes import rotas
+from sqlalchemy.orm import Session
+from src.infra.database import get_db
+from src.domain.schemas import VeiculosPerfisResponse
+from src.domain.services.veiculo_service import VeiculoService
+from src.infra.repositories.veiculo_repository import VeiculoRepository
+
 
 app = FastAPI(
     title="HAT Challenge 02 — Rotas Sustentáveis",
@@ -15,10 +21,23 @@ app.include_router(rotas.router, prefix="/rotas", tags=["Rotas"])
 
 
 @app.get("/veiculos/perfis", tags=["Veículos"])
-def listar_perfis():
+def listar_perfis(db: Session = Depends(get_db)) -> list[VeiculosPerfisResponse]:
     """Retorna os perfis de veículo disponíveis com seus fatores de emissão."""
-    # TODO: Implemente este endpoint
-    raise NotImplementedError
+    
+    repo = VeiculoRepository(db)
+    service = VeiculoService(repo)
+
+    result =  service.get_all()
+
+    return [
+        VeiculosPerfisResponse(
+            veiculo=v.veiculo,
+            combustivel=v.combustivel,
+            fator_base_kg_co2_km=v.fator_base,
+            capacidade_max_kg=v.capacidade_max_kg,
+        )
+        for v in result
+    ]
 
 
 @app.get("/health", tags=["Health"])
