@@ -1,11 +1,19 @@
 """Rotas para cálculo de rotas sustentáveis — implemente aqui."""
 
-from fastapi import APIRouter, HTTPException
+from math import ceil
+
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from src.domain.schemas import EconomiaVsOrdemOriginal, Parada, RotaCalcularRequest, RotaCalcularResponse, RotaCompararRequest, RotaCompararResponse
+from sqlmodel import Session
+from src.domain.schemas import EconomiaVsOrdemOriginal, Parada, ResultadoRotaComparacao, RotaCalcularRequest, RotaCalcularResponse, RotaCompararRequest, RotaCompararResponse
 from src.domain.services.haversine import calcularDistanciaHaversine
+from src.domain.services.veiculo_service import VeiculoService
+from src.infra.database import get_db
+from src.infra.repositories.veiculo_repository import VeiculoRepository
 
 router = APIRouter()
+
+VELOCIDADE_MEDIA_KMH = 20.0
 
 class MenorDistanciaResponse(BaseModel):
     parada: Parada
@@ -30,6 +38,24 @@ def calcular_menor_distancia(origem: Parada, paradas: list[Parada]) -> MenorDist
             distancia_menor = distancia_parada
 
     return MenorDistanciaResponse(parada=menor, distancia_km=distancia_menor)
+
+def calcular_rota_original(paradas: list[Parada], retornar_origem: bool):
+    if len(paradas) < 1:
+        raise ValueError("A lista de paradas não pode ser vazia.")
+
+    distancia_total = 0.0
+
+    for i in range(len(paradas) - 1):
+        distancia_total += calcularDistanciaHaversine(
+            paradas[i].lat, paradas[i].lng, paradas[i+1].lat, paradas[i+1].lng
+        )
+
+    if retornar_origem:
+        distancia_total += calcularDistanciaHaversine(
+            paradas[-1].lat, paradas[-1].lng, paradas[0].lat, paradas[0].lng
+        )
+
+    return distancia_total
 
 def calcular_rota_heuristica(paradas: list[Parada], retornar_origem: bool) -> tuple[list[Parada], float]:
     if len(paradas) < 1:
@@ -103,12 +129,31 @@ def calcular_branch_and_bound(origem: Parada, paradas: list[Parada], distancia_l
 
     return estado["melhor_rota"], estado["melhor_distancia"]
 
+
+def calcular_tempo_estimado_min(distancia_km: float, velocidade_media_kmh: float = VELOCIDADE_MEDIA_KMH) -> int:
+    if velocidade_media_kmh <= 0:
+        raise ValueError("Velocidade média deve ser maior que zero.")
+
+    if distancia_km <= 0:
+        return 0
+
+    return ceil((distancia_km / velocidade_media_kmh) * 60)
+
+
+def calcular_percentual_economia(valor_original: float, valor_otimizado: float) -> float:
+    if valor_original == 0:
+        return 0.0
+
+    return round(((valor_original - valor_otimizado) / valor_original) * 100, 2)
+
 @router.post("/calcular")
-def calcular_rota(request: RotaCalcularRequest) -> RotaCalcularResponse:
+def calcular_rota(request: RotaCalcularRequest, db: Session = Depends(get_db)) -> RotaCalcularResponse:
     if len(request.paradas) < 2:
         raise HTTPException(status_code=400, detail="Informe ao menos 2 paradas.")
     elif len(request.paradas) > 15:
         raise HTTPException(status_code=400, detail="Número máximo de paradas é 15.")
+    
+    distancia_original = calcular_rota_original(request.paradas, request.retornar_origem)
 
     '''
         CALCULO HEURÍSTICO:
@@ -118,15 +163,19 @@ def calcular_rota(request: RotaCalcularRequest) -> RotaCalcularResponse:
         request.paradas, request.retornar_origem
     )
 
-    # TODO: Buscar veiculo no banco de dados para obter fator de emissão e capacidade máxima
+    veiculo_service = VeiculoService(VeiculoRepository(db))
+    veiculo =  veiculo_service.get_by_veiculo(request.veiculo)
         
     if len(request.paradas) > 8:
         return RotaCalcularResponse(
             rota_otimizada=[p.id for p in rota_base],
-            distancia_total_km=distancia_base,
-            emissao_total_kg_co2=0.0,  # TODO: distancia_km × fator_emissao_veículo × (1 + peso_carga_kg / capacidade_maxima_kg)
-            tempo_estimado_min=0,  # TODO: Estimar tempo com base na distância e velocidade média
-            economia_vs_ordem_original=EconomiaVsOrdemOriginal(distancia_pct=0.0, co2_pct=0.0),  # TODO: Calcular economia percentual
+            distancia_total_km=round(distancia_base, 2),
+            emissao_total_kg_co2=round(distancia_base * veiculo.fator_base * (1 + request.peso_carga_kg / veiculo.capacidade_max_kg), 2),
+            tempo_estimado_min=calcular_tempo_estimado_min(distancia_base),
+            economia_vs_ordem_original=EconomiaVsOrdemOriginal(
+                distancia_pct=calcular_percentual_economia(distancia_original, distancia_base), 
+                co2_pct=0.0
+            ),  # TODO: Calcular economia percentual
             algoritmo_usado="heuristico"
         )
 
@@ -139,10 +188,13 @@ def calcular_rota(request: RotaCalcularRequest) -> RotaCalcularResponse:
 
     return RotaCalcularResponse(
         rota_otimizada=[p.id for p in rota_otimizada],
-        distancia_total_km=distancia_otimizada,
-        emissao_total_kg_co2=0.0,  # TODO: Calcular emissão total com base no veículo e distância
-        tempo_estimado_min=0,  # TODO: Estimar tempo com base na distância e velocidade média
-        economia_vs_ordem_original=EconomiaVsOrdemOriginal(distancia_pct=0.0, co2_pct=0.0),  # TODO: Calcular economia percentual
+        distancia_total_km=round(distancia_otimizada, 2),
+        emissao_total_kg_co2=round(distancia_otimizada * veiculo.fator_base * (1 + request.peso_carga_kg / veiculo.capacidade_max_kg), 2),
+        tempo_estimado_min=calcular_tempo_estimado_min(distancia_otimizada),
+        economia_vs_ordem_original=EconomiaVsOrdemOriginal(
+            distancia_pct=calcular_percentual_economia(distancia_original, distancia_otimizada),
+            co2_pct=0.0
+        ),  # TODO: Calcular economia percentual
         algoritmo_usado="exato"
     )
 
