@@ -204,6 +204,47 @@ def calcular_rota(request: RotaCalcularRequest, db: Session = Depends(get_db)) -
 
 
 @router.post("/comparar")
-def comparar_rotas(request: RotaCompararRequest) -> RotaCompararResponse:
-    # TODO: Retorne menor emissão vs. menor distância com diferença percentual de CO₂
-    raise NotImplementedError
+def comparar_rotas(request: RotaCompararRequest, db: Session = Depends(get_db)) -> RotaCompararResponse:
+    if len(request.paradas) < 2:
+        raise HTTPException(status_code=400, detail="Informe ao menos 2 paradas.")
+    elif len(request.paradas) > 15:
+        raise HTTPException(status_code=400, detail="Número máximo de paradas é 15.")
+    
+    veiculo_service = VeiculoService(VeiculoRepository(db))
+    veiculo =  veiculo_service.get_by_veiculo(request.veiculo)
+    fator_emissao = veiculo.fator_base * (1 + request.peso_carga_kg / veiculo.capacidade_max_kg)
+    
+    rota_heuristica, distancia_heuristica = calcular_rota_heuristica(
+        request.paradas, request.retornar_origem
+    )
+
+
+    if len(request.paradas) > 8:
+        menor_rota, menor_distancia = rota_heuristica, distancia_heuristica
+    else:
+        menor_rota, menor_distancia = calcular_branch_and_bound(request.paradas[0], request.paradas[1:], distancia_heuristica, request.retornar_origem)
+    
+    menor_emissao = menor_distancia * fator_emissao
+
+    return RotaCompararResponse(
+        menor_emissao=ResultadoRotaComparacao(
+        rota=[p.id for p in menor_rota],
+        distancia_total_km=round(menor_distancia, 2),
+        emissao_total_kg_co2=round(menor_emissao, 2),
+    ),
+        menor_distancia=ResultadoRotaComparacao(
+            rota=[p.id for p in menor_rota],
+            distancia_total_km=round(menor_distancia, 2),
+            emissao_total_kg_co2=round(menor_emissao, 2),
+        ),
+        diferenca_percentual_co2=calcular_percentual_economia(
+            menor_distancia * fator_emissao,
+            menor_emissao,
+        ),
+    )
+
+
+
+
+
+
