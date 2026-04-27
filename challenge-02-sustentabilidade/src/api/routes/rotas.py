@@ -153,7 +153,12 @@ def calcular_rota(request: RotaCalcularRequest, db: Session = Depends(get_db)) -
     elif len(request.paradas) > 15:
         raise HTTPException(status_code=400, detail="Número máximo de paradas é 15.")
     
+    veiculo_service = VeiculoService(VeiculoRepository(db))
+    veiculo =  veiculo_service.get_by_veiculo(request.veiculo)
+    fator_emissao = veiculo.fator_base * (1 + request.peso_carga_kg / veiculo.capacidade_max_kg)
+    
     distancia_original = calcular_rota_original(request.paradas, request.retornar_origem)
+    emissao_original = distancia_original * fator_emissao 
 
     '''
         CALCULO HEURÍSTICO:
@@ -162,20 +167,18 @@ def calcular_rota(request: RotaCalcularRequest, db: Session = Depends(get_db)) -
     rota_base, distancia_base = calcular_rota_heuristica(
         request.paradas, request.retornar_origem
     )
-
-    veiculo_service = VeiculoService(VeiculoRepository(db))
-    veiculo =  veiculo_service.get_by_veiculo(request.veiculo)
+    emissao_base = distancia_base * fator_emissao
         
     if len(request.paradas) > 8:
         return RotaCalcularResponse(
             rota_otimizada=[p.id for p in rota_base],
             distancia_total_km=round(distancia_base, 2),
-            emissao_total_kg_co2=round(distancia_base * veiculo.fator_base * (1 + request.peso_carga_kg / veiculo.capacidade_max_kg), 2),
+            emissao_total_kg_co2=round(emissao_base, 2),
             tempo_estimado_min=calcular_tempo_estimado_min(distancia_base),
             economia_vs_ordem_original=EconomiaVsOrdemOriginal(
                 distancia_pct=calcular_percentual_economia(distancia_original, distancia_base), 
-                co2_pct=0.0
-            ),  # TODO: Calcular economia percentual
+                co2_pct=calcular_percentual_economia(emissao_original, emissao_base)
+            ),
             algoritmo_usado="heuristico"
         )
 
@@ -185,16 +188,17 @@ def calcular_rota(request: RotaCalcularRequest, db: Session = Depends(get_db)) -
     '''
 
     rota_otimizada, distancia_otimizada = calcular_branch_and_bound(request.paradas[0], request.paradas[1:], distancia_base, request.retornar_origem)
+    emissao_otimizada = distancia_otimizada * fator_emissao
 
     return RotaCalcularResponse(
         rota_otimizada=[p.id for p in rota_otimizada],
         distancia_total_km=round(distancia_otimizada, 2),
-        emissao_total_kg_co2=round(distancia_otimizada * veiculo.fator_base * (1 + request.peso_carga_kg / veiculo.capacidade_max_kg), 2),
+        emissao_total_kg_co2=round(emissao_otimizada, 2),
         tempo_estimado_min=calcular_tempo_estimado_min(distancia_otimizada),
         economia_vs_ordem_original=EconomiaVsOrdemOriginal(
             distancia_pct=calcular_percentual_economia(distancia_original, distancia_otimizada),
-            co2_pct=0.0
-        ),  # TODO: Calcular economia percentual
+            co2_pct=calcular_percentual_economia(emissao_original, emissao_otimizada)
+        ),
         algoritmo_usado="exato"
     )
 
